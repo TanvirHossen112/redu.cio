@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Link;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
@@ -25,7 +26,7 @@ class LinkFactory extends Factory
             'long_url' => fake()->url(),
             'is_custom' => false,
             'is_active' => true,
-            'delete_token_hash' => hash('sha256', Str::random(32)),
+            'delete_token_hash' => Hash::make(Str::random(64)),
             'expires_at' => $expiresAt,
             'purge_at' => $expiresAt->copy()->addDays(30),
         ];
