@@ -43,7 +43,7 @@ class LinkController extends Controller
 
         try {
             [$link, $deleteToken] = DB::transaction(
-                fn(): array => $this->createLink($url, $alias, $expiresInDays, $idempotencyKey, $requestHash),
+                fn (): array => $this->createLink($url, $alias, $expiresInDays, $idempotencyKey, $requestHash),
             );
         } catch (UniqueConstraintViolationException $exception) {
             if ($idempotencyKey !== null && ($replay = $this->replay($idempotencyKey, $requestHash)) !== null) {
