@@ -12,9 +12,9 @@ return [
     |
     */
 
-    'default_ttl_days' => (int) env('SHORTENER_DEFAULT_TTL_DAYS', 30),
+    'default_ttl_days' => (int) env('SHORTENER_DEFAULT_TTL_DAYS', 1095),
 
-    'max_ttl_days' => (int) env('SHORTENER_MAX_TTL_DAYS', 365),
+    'max_ttl_days' => (int) env('SHORTENER_MAX_TTL_DAYS', 2190),
 
     'purge_grace_days' => (int) env('SHORTENER_PURGE_GRACE_DAYS', 30),
 
@@ -49,6 +49,6 @@ return [
     |
     */
 
-    'reserved_aliases' => ['api', 'up', 'build', 'storage', 'favicon.ico', 'robots.txt'],
+    'reserved_aliases' => ['api', 'about', 'up', 'build', 'storage', 'favicon.ico', 'robots.txt'],
 
 ];

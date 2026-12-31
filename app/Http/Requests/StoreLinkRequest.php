@@ -46,6 +46,13 @@ class StoreLinkRequest extends FormRequest
                 'integer',
                 'min:1',
                 'max:'.config('shortener.max_ttl_days'),
+                'prohibits:expires_at',
+            ],
+            'expires_at' => [
+                'nullable',
+                'date_format:Y-m-d',
+                'after:today',
+                'before_or_equal:'.now()->addDays((int) config('shortener.max_ttl_days'))->toDateString(),
             ],
             'idempotency_key' => ['nullable', 'string', 'max:255'],
         ];
