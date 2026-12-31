@@ -16,7 +16,6 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class LinkController extends Controller
@@ -95,7 +94,7 @@ class LinkController extends Controller
     private function createLink(string $url, ?string $alias, CarbonInterface $expiresAt, ?string $idempotencyKey, string $requestHash): array
     {
         $code = $alias ?? Link::generateCode();
-        $deleteToken = Str::random(64);
+        $deleteToken = Link::newDeleteToken($code);
 
         $link = Link::create([
             'code' => $code,
@@ -160,7 +159,7 @@ class LinkController extends Controller
             'This Idempotency-Key was already used with a different request.',
         );
 
-        $deleteToken = Str::random(64);
+        $deleteToken = Link::newDeleteToken($record->link_code);
         $record->link->update(['delete_token_hash' => Hash::make($deleteToken)]);
 
         return LinkResource::make($record->link)

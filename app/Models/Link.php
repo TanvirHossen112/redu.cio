@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * @property string $code
@@ -95,6 +96,18 @@ class Link extends Model
         }
 
         return $code;
+    }
+
+    /**
+     * Create a plain-text delete token for the given short code.
+     *
+     * The code is kept in front of the random part so a token alone is enough
+     * to find its link. 32 random characters keep the whole token within
+     * bcrypt's 72-byte input limit even for the longest alias.
+     */
+    public static function newDeleteToken(string $code): string
+    {
+        return $code.'.'.Str::random(32);
     }
 
     /**

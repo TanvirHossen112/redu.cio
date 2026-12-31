@@ -4,6 +4,7 @@ import {
     readFromClipboard,
     requestJson,
 } from './api';
+import { renderSVG } from 'uqr';
 import type { ApiErrors } from './api';
 
 type CreatedLink = {
@@ -126,6 +127,21 @@ export default function shortener(
             this.url = text.trim();
             this.message = '';
             this.errors = {};
+        },
+
+        /**
+         * Render the short link as an SVG QR code (dark on light for scanners).
+         */
+        qrCode(): string {
+            if (this.result === null) {
+                return '';
+            }
+
+            return renderSVG(this.result.short_url, {
+                border: 2,
+                whiteColor: '#ece7dc',
+                blackColor: '#0a0c11',
+            });
         },
 
         firstError(field: string): string {

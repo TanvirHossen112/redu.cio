@@ -30,6 +30,17 @@ test('it shortens a url and returns a delete token once', function () {
         ->assertJsonMissingPath('data.delete_token');
 });
 
+test('the delete token starts with the link code and fits bcrypt for the longest alias', function () {
+    $alias = str_repeat('a', 32);
+
+    $response = $this->postJson('/api/v1/links', ['url' => 'https://example.com', 'alias' => $alias])->assertCreated();
+    $deleteToken = $response->json('data.delete_token');
+
+    expect($deleteToken)->toStartWith($alias.'.')
+        ->and(strlen($deleteToken))->toBeLessThanOrEqual(72)
+        ->and(Hash::check($deleteToken, Link::findOrFail($alias)->delete_token_hash))->toBeTrue();
+});
+
 test('it generates distinct codes for consecutive links', function () {
     $first = $this->postJson('/api/v1/links', ['url' => 'https://example.com/a'])->json('data.code');
     $second = $this->postJson('/api/v1/links', ['url' => 'https://example.com/a'])->json('data.code');

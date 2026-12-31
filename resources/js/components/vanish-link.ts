@@ -2,11 +2,13 @@ import { requestJson } from './api';
 
 /**
  * Alpine component for the "Delete URL" dialog.
+ *
+ * Delete tokens look like "<code>.<random>", so the token alone tells us
+ * which link to delete.
  */
 export default function vanishLink(endpointTemplate: string) {
     return {
         isOpen: false,
-        link: '',
         token: '',
         isSubmitting: false,
         message: '',
@@ -20,29 +22,25 @@ export default function vanishLink(endpointTemplate: string) {
 
         close() {
             this.isOpen = false;
-            this.link = '';
             this.token = '';
             this.message = '';
         },
 
         /**
-         * Accept either a bare code or a full short URL and return the code.
+         * Read the short code from the front of the delete token.
          */
-        code(): string {
-            const value = this.link.trim();
+        codeFromToken(token: string): string {
+            const separator = token.indexOf('.');
 
-            try {
-                return new URL(value).pathname.replace(/^\/+|\/+$/g, '');
-            } catch {
-                return value.replace(/^\/+|\/+$/g, '');
-            }
+            return separator > 0 ? token.slice(0, separator) : '';
         },
 
         async submit() {
-            const code = this.code();
+            const token = this.token.trim();
+            const code = this.codeFromToken(token);
 
-            if (code === '' || this.token.trim() === '') {
-                this.message = 'Enter both the link and its delete token.';
+            if (code === '') {
+                this.message = 'That does not look like a delete token.';
 
                 return;
             }
@@ -54,20 +52,22 @@ export default function vanishLink(endpointTemplate: string) {
                 endpointTemplate.replace('__CODE__', encodeURIComponent(code)),
                 {
                     method: 'DELETE',
-                    headers: { 'X-Delete-Token': this.token.trim() },
+                    headers: { 'X-Delete-Token': token },
                 },
             );
 
             this.isSubmitting = false;
 
             if (!response.ok) {
-                this.message = response.message;
+                this.message =
+                    response.status === 404
+                        ? 'No link matches that delete token.'
+                        : response.message;
 
                 return;
             }
 
             this.isDone = true;
-            this.link = '';
             this.token = '';
         },
     };

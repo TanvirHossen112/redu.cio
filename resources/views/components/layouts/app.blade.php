@@ -1,3 +1,5 @@
+@props(['page', 'pages'])
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -5,7 +7,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="description" content="Reducio turns long links into short ones.">
 
-        <title>{{ isset($title) ? $title.' · ' : '' }}{{ config('app.name', 'reducio') }}</title>
+        <title>{{ $pages[$page]['title'] }}</title>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -15,20 +17,16 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.ts'])
     </head>
-    <body class="flex min-h-screen flex-col font-sans text-mist-100 antialiased" x-data="vanishLink(@js(url('/api/v1/links/__CODE__')))" @keydown.escape.window="close()">
+    <body data-page="{{ $page }}" data-pages="{{ json_encode($pages) }}" class="flex min-h-screen flex-col font-sans text-mist-100 antialiased" x-data="vanishLink(@js(url('/api/v1/links/__CODE__')))" @keydown.escape.window="close()">
         <canvas id="particles" class="pointer-events-none fixed inset-0 -z-10 size-full" aria-hidden="true"></canvas>
 
         <header class="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
-            <a href="{{ route('home') }}" class="font-display text-2xl font-semibold tracking-wide text-gold-400">
+            <a href="{{ route('home') }}" @click.prevent="$store.router.go('home')" class="font-display text-2xl font-semibold tracking-wide text-gold-400">
                 reducio
             </a>
 
             <nav class="flex items-center gap-1 text-sm">
-                <a href="{{ route('about') }}" @class([
-                    'rounded-md px-3 py-2 transition hover:text-mist-100',
-                    'text-mist-100' => request()->routeIs('about'),
-                    'text-mist-300' => ! request()->routeIs('about'),
-                ])>
+                <a href="{{ route('about') }}" @click.prevent="$store.router.go('about')" class="rounded-md px-3 py-2 transition hover:text-mist-100" :class="$store.router.is('about') ? 'text-mist-100' : 'text-mist-300'" :aria-current="$store.router.is('about') && 'page'">
                     About me
                 </a>
                 <button type="button" @click="open()" class="rounded-md px-3 py-2 text-mist-300 transition hover:text-mist-100">
@@ -48,7 +46,7 @@
         <div x-cloak x-show="isOpen" x-transition.opacity class="fixed inset-0 z-20 flex items-center justify-center bg-night-950/80 px-4 backdrop-blur-sm" @click.self="close()">
             <section x-show="isOpen" x-transition role="dialog" aria-modal="true" aria-labelledby="delete-title" class="w-full max-w-md rounded-xl bg-night-900 p-6 shadow-2xl shadow-black/50 sm:p-8">
                 <h2 id="delete-title" class="font-display text-xl font-semibold">Delete a link</h2>
-                <p class="mt-1 text-mist-300">Enter the short link and the delete token you got when you created it.</p>
+                <p class="mt-1 text-mist-300">Paste the delete token you got when you created the link.</p>
 
                 <template x-if="isDone">
                     <div class="mt-6 space-y-4">
@@ -59,12 +57,8 @@
 
                 <form x-show="!isDone" @submit.prevent="submit()" class="mt-6 space-y-4">
                     <label class="block">
-                        <span class="text-sm text-mist-300">Short link or code</span>
-                        <input type="text" x-model="link" required x-ref="deleteInput" x-effect="isOpen && $nextTick(() => $refs.deleteInput.focus())" placeholder="{{ url('/') }}/aB3dE5f" class="mt-1 w-full rounded-md bg-night-800 px-3 py-2.5 placeholder:text-mist-500 focus:ring-2 focus:ring-gold-400/60 focus:outline-none">
-                    </label>
-                    <label class="block">
                         <span class="text-sm text-mist-300">Delete token</span>
-                        <input type="password" x-model="token" required autocomplete="off" class="mt-1 w-full rounded-md bg-night-800 px-3 py-2.5 focus:ring-2 focus:ring-gold-400/60 focus:outline-none">
+                        <input type="password" x-model="token" required autocomplete="off" x-ref="deleteInput" x-effect="isOpen && $nextTick(() => $refs.deleteInput.focus())" class="mt-1 w-full rounded-md bg-night-800 px-3 py-2.5 focus:ring-2 focus:ring-gold-400/60 focus:outline-none">
                     </label>
 
                     <p x-show="message" x-text="message" class="text-danger-400" role="alert"></p>
