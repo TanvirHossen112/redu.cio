@@ -13,6 +13,7 @@ services:
         environment:
             DB_CONNECTION: sqlite
             DB_DATABASE: /var/www/sqlite/database.sqlite
+            QUEUE_CONNECTION: database
         volumes:
             - .:/var/www/html
             - sqlite-data:/var/www/sqlite

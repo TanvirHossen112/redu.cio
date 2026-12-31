@@ -22,7 +22,7 @@
 
         <header class="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
             <a href="{{ route('home') }}" @click.prevent="$store.router.go('home')" class="font-display text-2xl font-semibold tracking-wide text-gold-400">
-                reducio
+                reduc.io
             </a>
 
             <nav class="flex items-center gap-1 text-sm">
@@ -40,7 +40,7 @@
         </main>
 
         <footer class="pb-8 text-center text-sm text-mist-500">
-            Links expire when their time is up.
+            "Everyone upon the earth will perish. Only your Lord Himself, full of Majesty and Honour, will remain forever." - Surah Ar-Rahman (55:26–27)
         </footer>
 
         <div x-cloak x-show="isOpen" x-transition.opacity class="fixed inset-0 z-20 flex items-center justify-center bg-night-950/80 px-4 backdrop-blur-sm" @click.self="close()">
