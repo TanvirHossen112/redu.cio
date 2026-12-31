@@ -30,6 +30,17 @@ test('it shortens a url and returns a delete token once', function () {
         ->assertJsonMissingPath('data.delete_token');
 });
 
+test('the delete token starts with the link code and fits bcrypt for the longest alias', function () {
+    $alias = str_repeat('a', 32);
+
+    $response = $this->postJson('/api/v1/links', ['url' => 'https://example.com', 'alias' => $alias])->assertCreated();
+    $deleteToken = $response->json('data.delete_token');
+
+    expect($deleteToken)->toStartWith($alias.'.')
+        ->and(strlen($deleteToken))->toBeLessThanOrEqual(72)
+        ->and(Hash::check($deleteToken, Link::findOrFail($alias)->delete_token_hash))->toBeTrue();
+});
+
 test('it generates distinct codes for consecutive links', function () {
     $first = $this->postJson('/api/v1/links', ['url' => 'https://example.com/a'])->json('data.code');
     $second = $this->postJson('/api/v1/links', ['url' => 'https://example.com/a'])->json('data.code');
@@ -49,6 +60,16 @@ test('it accepts a custom alias and expiry', function () {
     expect(Link::findOrFail('my-launch')->expires_at->diffInDays(now()->addDays(7)))->toBeLessThan(1);
 });
 
+test('it accepts an expiry date and expires at the end of that day', function () {
+    $expiresOn = now()->addYears(3)->toDateString();
+
+    $code = $this->postJson('/api/v1/links', ['url' => 'https://example.com', 'expires_at' => $expiresOn])
+        ->assertCreated()
+        ->json('data.code');
+
+    expect(Link::findOrFail($code)->expires_at->toDateTimeString())->toBe($expiresOn.' 23:59:59');
+});
+
 test('it rejects invalid input', function (array $payload, string $invalidField) {
     Link::factory()->create(['code' => 'taken']);
 
@@ -61,6 +82,11 @@ test('it rejects invalid input', function (array $payload, string $invalidField)
     'reserved alias' => [['url' => 'https://example.com', 'alias' => 'api'], 'alias'],
     'alias with slash' => [['url' => 'https://example.com', 'alias' => 'a/b/c'], 'alias'],
     'expiry too long' => [['url' => 'https://example.com', 'expires_in_days' => 9999], 'expires_in_days'],
+    'expiry date in the past' => [['url' => 'https://example.com', 'expires_at' => '2020-01-01'], 'expires_at'],
+    'expiry date today' => [['url' => 'https://example.com', 'expires_at' => now()->toDateString()], 'expires_at'],
+    'expiry date beyond max' => [['url' => 'https://example.com', 'expires_at' => now()->addYears(10)->toDateString()], 'expires_at'],
+    'expiry date wrong format' => [['url' => 'https://example.com', 'expires_at' => '31/12/2030'], 'expires_at'],
+    'both expiry fields' => [['url' => 'https://example.com', 'expires_in_days' => 5, 'expires_at' => '2099-01-01'], 'expires_in_days'],
 ]);
 
 test('repeating a request with the same idempotency key returns the same link with a new token', function () {

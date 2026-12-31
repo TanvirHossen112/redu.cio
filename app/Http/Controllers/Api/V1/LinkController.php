@@ -9,12 +9,13 @@ use App\Http\Resources\LinkResource;
 use App\Models\IdempotencyKey;
 use App\Models\Link;
 use App\Models\Stat;
+use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class LinkController extends Controller
@@ -30,11 +31,13 @@ class LinkController extends Controller
         $url = $request->string('url')->toString();
         $alias = $request->filled('alias') ? $request->string('alias')->toString() : null;
         $expiresInDays = $request->filled('expires_in_days') ? $request->integer('expires_in_days') : null;
+        $expiresOn = $request->filled('expires_at') ? $request->string('expires_at')->toString() : null;
         $idempotencyKey = $request->filled('idempotency_key') ? $request->string('idempotency_key')->toString() : null;
         $requestHash = hash('sha256', (string) json_encode([
             'url' => $url,
             'alias' => $alias,
             'expires_in_days' => $expiresInDays,
+            'expires_at' => $expiresOn,
         ]));
 
         if ($idempotencyKey !== null && ($replay = $this->replay($idempotencyKey, $requestHash)) !== null) {
@@ -43,7 +46,7 @@ class LinkController extends Controller
 
         try {
             [$link, $deleteToken] = DB::transaction(
-                fn (): array => $this->createLink($url, $alias, $expiresInDays, $idempotencyKey, $requestHash),
+                fn (): array => $this->createLink($url, $alias, $this->expiryFor($expiresOn, $expiresInDays), $idempotencyKey, $requestHash),
             );
         } catch (UniqueConstraintViolationException $exception) {
             if ($idempotencyKey !== null && ($replay = $this->replay($idempotencyKey, $requestHash)) !== null) {
@@ -88,11 +91,10 @@ class LinkController extends Controller
      *
      * @return array{0: Link, 1: string}
      */
-    private function createLink(string $url, ?string $alias, ?int $expiresInDays, ?string $idempotencyKey, string $requestHash): array
+    private function createLink(string $url, ?string $alias, CarbonInterface $expiresAt, ?string $idempotencyKey, string $requestHash): array
     {
         $code = $alias ?? Link::generateCode();
-        $deleteToken = Str::random(64);
-        $expiresAt = now()->addDays($expiresInDays ?? (int) config('shortener.default_ttl_days'));
+        $deleteToken = Link::newDeleteToken($code);
 
         $link = Link::create([
             'code' => $code,
@@ -122,6 +124,21 @@ class LinkController extends Controller
     }
 
     /**
+     * Resolve when a new link expires.
+     *
+     * A calendar date expires at the end of that day; otherwise the link lives
+     * for the requested or default number of days.
+     */
+    private function expiryFor(?string $expiresOn, ?int $expiresInDays): CarbonInterface
+    {
+        if ($expiresOn !== null) {
+            return Date::createFromFormat('Y-m-d', $expiresOn)->endOfDay();
+        }
+
+        return now()->addDays($expiresInDays ?? (int) config('shortener.default_ttl_days'));
+    }
+
+    /**
      * Return the original response for a repeated idempotent request, if any.
      */
     private function replay(string $idempotencyKey, string $requestHash): ?JsonResponse
@@ -142,7 +159,7 @@ class LinkController extends Controller
             'This Idempotency-Key was already used with a different request.',
         );
 
-        $deleteToken = Str::random(64);
+        $deleteToken = Link::newDeleteToken($record->link_code);
         $record->link->update(['delete_token_hash' => Hash::make($deleteToken)]);
 
         return LinkResource::make($record->link)
