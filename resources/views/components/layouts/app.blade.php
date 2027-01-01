@@ -58,7 +58,7 @@
                 <form x-show="!isDone" @submit.prevent="submit()" class="mt-6 space-y-4">
                     <label class="block">
                         <span class="text-sm text-mist-300">Delete token</span>
-                        <input type="password" x-model="token" required autocomplete="off" x-ref="deleteInput" x-effect="isOpen && $nextTick(() => $refs.deleteInput.focus())" class="mt-1 w-full rounded-md bg-night-800 px-3 py-2.5 focus:ring-2 focus:ring-gold-400/60 focus:outline-none">
+                        <input type="text" x-model="token" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore x-ref="deleteInput" x-effect="isOpen && $nextTick(() => $refs.deleteInput.focus())" class="mt-1 w-full rounded-md bg-night-800 px-3 py-2.5 focus:ring-2 focus:ring-gold-400/60 focus:outline-none">
                     </label>
 
                     <p x-show="message" x-text="message" class="text-danger-400" role="alert"></p>

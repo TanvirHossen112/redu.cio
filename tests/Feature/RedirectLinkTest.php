@@ -38,13 +38,17 @@ test('it returns gone for expired or deactivated links', function (string $state
 
     Queue::fake();
 
-    $this->get("/{$link->code}")->assertStatus(410);
+    $this->get("/{$link->code}")
+        ->assertStatus(410)
+        ->assertSee('This link has vanished');
 
     Queue::assertNothingPushed();
 })->with(['expired', 'inactive']);
 
 test('it returns not found for unknown codes', function () {
-    $this->get('/missing1')->assertNotFound();
+    $this->get('/missing1')
+        ->assertNotFound()
+        ->assertSee('Nothing lives here');
 });
 
 test('the health check route is not treated as a short code', function () {
