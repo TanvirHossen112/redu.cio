@@ -69,6 +69,10 @@ export default function vanishLink(endpointTemplate: string) {
 
             this.isDone = true;
             this.token = '';
+
+            window.dispatchEvent(
+                new CustomEvent('link-deleted', { detail: { code } }),
+            );
         },
     };
 }

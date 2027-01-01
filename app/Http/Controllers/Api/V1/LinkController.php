@@ -79,9 +79,9 @@ class LinkController extends Controller
      */
     public function destroy(DestroyLinkRequest $request, Link $link): Response
     {
-        if ($link->is_active) {
-            $link->deactivate();
-        }
+        abort_unless($link->is_active, Response::HTTP_GONE, 'This link was already deleted.');
+
+        $link->deactivate();
 
         return response()->noContent();
     }

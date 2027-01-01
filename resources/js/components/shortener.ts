@@ -175,6 +175,15 @@ export default function shortener(
             });
         },
 
+        /**
+         * Clear the result card when the link it shows has just been deleted.
+         */
+        forgetDeleted(code: string) {
+            if (this.result?.code === code) {
+                this.reset();
+            }
+        },
+
         reset() {
             this.url = '';
             this.alias = '';

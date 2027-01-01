@@ -9,7 +9,7 @@
             </p>
         </section>
 
-        <section x-data="shortener(@js(route('api.v1.links.store')), @js(array_values($expiryOptions)[0]), @js(config('app.timezone')))" class="mx-auto mt-10 max-w-2xl rounded-xl bg-night-900 p-5 shadow-2xl shadow-black/40 sm:p-6">
+        <section x-data="shortener(@js(route('api.v1.links.store')), @js(array_values($expiryOptions)[0]), @js(config('app.timezone')))" @link-deleted.window="forgetDeleted($event.detail.code)" class="mx-auto mt-10 max-w-2xl rounded-xl bg-night-900 p-5 shadow-2xl shadow-black/40 sm:p-6">
             <form x-show="!result" @submit.prevent="submit()" novalidate>
                 <label for="url" class="sr-only">Long URL</label>
                 <div class="flex flex-col gap-3 sm:flex-row">

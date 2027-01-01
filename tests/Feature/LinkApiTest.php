@@ -145,6 +145,18 @@ test('a link can be deleted with its delete token', function () {
     $this->get("/{$code}")->assertStatus(410);
 });
 
+test('deleting an already deleted link says it is gone', function () {
+    $response = $this->postJson('/api/v1/links', ['url' => 'https://example.com']);
+    $code = $response->json('data.code');
+    $headers = ['X-Delete-Token' => $response->json('data.delete_token')];
+
+    $this->deleteJson("/api/v1/links/{$code}", [], $headers)->assertNoContent();
+
+    $this->deleteJson("/api/v1/links/{$code}", [], $headers)
+        ->assertGone()
+        ->assertJsonPath('message', 'This link was already deleted.');
+});
+
 test('a link cannot be deleted without the right token', function (array $body) {
     $link = Link::factory()->create();
 
